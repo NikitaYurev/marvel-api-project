@@ -17,7 +17,33 @@ class CharList extends Component {
   marvelService = new MarvelService();
 
   componentDidMount() {
-    this.onRequest();
+    let hasSavedData = false;
+
+    try {
+      const saved = localStorage.getItem("charList");
+
+      if (saved) {
+        const parsed = JSON.parse(saved);
+
+        // Validate structure before using it
+        if (Array.isArray(parsed.chars)) {
+          hasSavedData = true;
+
+          this.setState({
+            chars: parsed.chars,
+            offset: parsed.offset || 0,
+            charEnded: parsed.charEnded || false,
+            loading: false,
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Error reading saved charList:", err);
+    }
+
+    if (!hasSavedData) {
+      this.onRequest(0);
+    }
     window.addEventListener("scrollend", this.onScrollEnd);
   }
 
@@ -39,7 +65,7 @@ class CharList extends Component {
     }
   };
 
-  onRequest = (offset) => {
+  onRequest = (offset = this.state.offset) => {
     this.onCharListLoading();
     this.marvelService
       .getAllCharacters(offset)
@@ -55,17 +81,29 @@ class CharList extends Component {
 
   onCharsLoaded = (newChars) => {
     let ended = false;
+
     if (newChars.length < 9) {
       ended = true;
     }
 
-    this.setState(({ offset, chars }) => ({
-      chars: [...chars, ...newChars],
+    const updatedState = {
+      chars: [...this.state.chars, ...newChars],
       loading: false,
       newItemLoading: false,
-      offset: offset + 9,
+      offset: this.state.offset + 9,
       charEnded: ended,
-    }));
+    };
+
+    this.setState(updatedState);
+
+    localStorage.setItem(
+      "charList",
+      JSON.stringify({
+        chars: updatedState.chars,
+        offset: updatedState.offset,
+        charEnded: updatedState.charEnded,
+      }),
+    );
   };
 
   updateChars = () => {
