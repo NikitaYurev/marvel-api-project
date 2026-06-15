@@ -1,4 +1,5 @@
 import { Component } from "react";
+import PropTypes from "prop-types";
 import Spinner from "../spinner/Spinner";
 import ErrorMessage from "../errorMessage/ErrorMessage";
 import "./charList.scss";
@@ -12,6 +13,7 @@ class CharList extends Component {
     newItemLoading: false,
     offset: 0,
     charEnded: false,
+    selectedCharId: null,
   };
 
   marvelService = new MarvelService();
@@ -121,6 +123,11 @@ class CharList extends Component {
     });
   };
 
+  onCharClick = (id) => {
+    this.setState({ selectedCharId: id });
+    this.props.onCharSelected(id);
+  };
+
   renderItems(arr) {
     const items = arr.map((item) => {
       let imgStyle = { objectFit: "cover" };
@@ -132,11 +139,23 @@ class CharList extends Component {
         imgStyle = { objectFit: "unset" };
       }
 
+      const selectedClass =
+        this.state.selectedCharId === item.id ? "char__item_selected" : "";
+
       return (
         <li
-          className="char__item"
+          className={`char__item ${selectedClass}`}
           key={item.id}
-          onClick={() => this.props.onCharSelected(item.id)}
+          tabIndex={0}
+          role="button"
+          aria-pressed={this.state.selectedCharId === item.id}
+          onClick={() => this.onCharClick(item.id)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              this.onCharClick(item.id);
+            }
+          }}
         >
           <img src={item.thumbnail} alt={item.name} style={imgStyle} />
           <div className="char__name">{item.name}</div>
@@ -175,5 +194,9 @@ class CharList extends Component {
     );
   }
 }
+
+CharList.propTypes = {
+  onCharSelected: PropTypes.func.isRequired,
+};
 
 export default CharList;
