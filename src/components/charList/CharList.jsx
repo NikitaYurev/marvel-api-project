@@ -3,24 +3,16 @@ import PropTypes from "prop-types";
 import Spinner from "../spinner/Spinner";
 import ErrorMessage from "../errorMessage/ErrorMessage";
 import "./charList.scss";
-import MarvelService from "../../services/MarvelService";
+import useMarvelService from "../../services/MarvelService";
 
 const CharList = ({ onCharSelected }) => {
   const [chars, setChars] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
   const [newItemLoading, setNewItemLoading] = useState(false);
   const [offset, setOffset] = useState(0);
   const [charEnded, setCharEnded] = useState(false);
   const [selectedCharId, setSelectedCharId] = useState(null);
 
-  const marvelService = useRef(new MarvelService()).current;
-
-  const onError = useCallback(() => {
-    setError(true);
-    setLoading(false);
-    setNewItemLoading(false);
-  }, []);
+  const { loading, error, getAllCharacters } = useMarvelService();
 
   const onCharsLoaded = useCallback((newChars, currentOffset) => {
     const ended = newChars.length < 9;
@@ -38,22 +30,20 @@ const CharList = ({ onCharSelected }) => {
       return updatedState.chars;
     });
 
-    setLoading(false);
     setNewItemLoading(false);
     setOffset(updatedOffset);
     setCharEnded(ended);
   }, []);
 
   const onRequest = useCallback(
-    (currentOffset = offset) => {
-      setNewItemLoading(true);
+    (currentOffset = offset, initial) => {
+      initial ? setNewItemLoading(false) : setNewItemLoading(true);
 
-      marvelService
-        .getAllCharacters(currentOffset)
-        .then((newChars) => onCharsLoaded(newChars, currentOffset))
-        .catch(onError);
+      getAllCharacters(currentOffset).then((newChars) =>
+        onCharsLoaded(newChars, currentOffset),
+      );
     },
-    [marvelService, offset, onCharsLoaded, onError],
+    [offset, onCharsLoaded],
   );
 
   const onScrollEnd = useCallback(() => {
@@ -83,7 +73,6 @@ const CharList = ({ onCharSelected }) => {
           setChars(parsed.chars);
           setOffset(parsed.offset || 0);
           setCharEnded(parsed.charEnded || false);
-          setLoading(false);
         }
       }
     } catch (err) {
@@ -91,7 +80,7 @@ const CharList = ({ onCharSelected }) => {
     }
 
     if (!hasSavedData) {
-      onRequest(0);
+      onRequest(offset, true);
     }
   }, [onRequest]);
 
@@ -149,14 +138,13 @@ const CharList = ({ onCharSelected }) => {
   const items = renderItems(chars);
 
   const errorMessage = error ? <ErrorMessage /> : null;
-  const spinner = loading ? <Spinner /> : null;
-  const content = !(loading || error) ? items : null;
+  const spinner = loading && !newItemLoading ? <Spinner /> : null;
 
   return (
     <div className="char__list">
       {errorMessage}
       {spinner}
-      {content}
+      {items}
 
       <button
         className="button button__main button__long"
