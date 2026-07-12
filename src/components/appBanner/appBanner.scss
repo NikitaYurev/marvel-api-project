@@ -7,11 +7,11 @@
     padding: 0 25px 0 45px;
     display: grid;
     grid-template-columns: 152px auto 133px;
-    align-items: center;
     background-color: v.$dark;
 
     &-text {
       padding-left: 83px;
+      padding-top: 18px;
       font-weight: bold;
       font-size: 24px;
       line-height: 32px;
