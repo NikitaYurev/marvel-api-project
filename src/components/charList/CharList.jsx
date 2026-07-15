@@ -47,7 +47,7 @@ const CharList = ({ onCharSelected }) => {
   );
 
   const onScrollEnd = useCallback(() => {
-    if (newItemLoading || charEnded) return;
+    if (loading || newItemLoading || charEnded) return;
 
     const scrollBottom =
       window.scrollY + window.innerHeight >=
@@ -56,7 +56,7 @@ const CharList = ({ onCharSelected }) => {
     if (scrollBottom) {
       onRequest(offset);
     }
-  }, [newItemLoading, charEnded, offset, onRequest]);
+  }, [loading, newItemLoading, charEnded, offset, onRequest]);
 
   useEffect(() => {
     let hasSavedData = false;
